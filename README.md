@@ -6,6 +6,8 @@
 
 默认演示使用虚构票务规则、关键词检索和确定性的回复模板。所有时间都是模拟值，无需模型、API Key 或后端。也可以导入自己的轨迹。页面在本机解析文件，不会把内容上传。
 
+[![默认提问的模拟耗时。首次检索成功用时 572 毫秒，重试后成功用时 1492 毫秒。](examples/latency.svg)](https://jinxiu0705g.github.io/TraceLens/)
+
 ## 试三个故障
 
 保留默认提问，最多重试设为 1 次。选择故障后点击 **运行模拟**，点时间线里的色条查看具体步骤。
@@ -44,6 +46,7 @@
 
 ```bash
 node --test
+node scripts/timeline.js
 python -m http.server 8000 --bind 127.0.0.1 --directory docs
 ```
 

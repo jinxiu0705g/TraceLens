@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="172" viewBox="0 0 820 172">
+<title>Simulated tool traces, 572 ms direct and 1492 ms with one retry</title>
+<rect width="820" height="172" fill="#103b34" rx="16"/>
+<g font-family="Arial, sans-serif" fill="#ffffff" font-size="18">
+<text x="25" y="35" font-weight="bold" letter-spacing="1.5">TRACELENS</text>
+<text x="795" y="35" text-anchor="end" fill="#ade5d6">Simulated latency</text>
+<text x="25" y="69">Direct hit</text>
+<rect x="146" y="52" width="514" height="24" rx="4" fill="#214b44"/>
+<rect x="146.0" y="52" width="26.9" height="24" rx="4" fill="#7081a5"/>
+<rect x="174.9" y="52" width="59.3" height="24" rx="4" fill="#4bc6aa"/>
+<rect x="236.3" y="52" width="88.9" height="24" rx="4" fill="#86a7ee"/>
+<rect x="327.2" y="52" width="13.8" height="24" rx="4" fill="#b6e0d3"/>
+<text x="795" y="70" text-anchor="end" font-weight="bold">572 ms</text>
+<text x="25" y="112">One retry</text>
+<rect x="146" y="95" width="514" height="24" rx="4" fill="#214b44"/>
+<rect x="146.0" y="95" width="26.9" height="24" rx="4" fill="#7081a5"/>
+<rect x="174.9" y="95" width="273.6" height="24" rx="4" fill="#ff917a"/>
+<rect x="450.5" y="95" width="39.3" height="24" rx="4" fill="#ffc771"/>
+<rect x="491.9" y="95" width="59.3" height="24" rx="4" fill="#4bc6aa"/>
+<rect x="553.2" y="95" width="88.9" height="24" rx="4" fill="#86a7ee"/>
+<rect x="644.2" y="95" width="13.8" height="24" rx="4" fill="#b6e0d3"/>
+<text x="795" y="113" text-anchor="end" font-weight="bold">1492 ms</text>
+<text x="146" y="150" fill="#e4f4f0">+920 ms   =   800 ms timeout   +   120 ms backoff</text>
+</g></svg>
