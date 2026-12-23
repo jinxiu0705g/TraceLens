@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "query": "开场前 3 天可以退票吗？",
+  "fault": "retry",
+  "retries": 1,
+  "steps": [
+    {
+      "kind": "plan",
+      "name": "意图解析",
+      "ms": 84,
+      "input": {
+        "query": "开场前 3 天可以退票吗？"
+      },
+      "output": {
+        "tool": "search_tickets",
+        "retryLimit": 1
+      },
+      "status": "ok"
+    },
+    {
+      "kind": "tool",
+      "name": "检索票务规则",
+      "ms": 800,
+      "input": {
+        "query": "开场前 3 天可以退票吗？",
+        "attempt": 1
+      },
+      "output": {
+        "error": "TIMEOUT",
+        "deadlineMs": 800
+      },
+      "status": "error"
+    },
+    {
+      "kind": "wait",
+      "name": "退避等待",
+      "ms": 120,
+      "input": {
+        "attempt": 1
+      },
+      "output": {
+        "next": 2
+      },
+      "status": "ok"
+    },
+    {
+      "kind": "tool",
+      "name": "检索票务规则",
+      "ms": 178,
+      "input": {
+        "query": "开场前 3 天可以退票吗？",
+        "attempt": 2
+      },
+      "output": {
+        "hits": [
+          {
+            "id": "T14",
+            "text": "在活动开始前 48 小时以上取消，可全额退票。",
+            "score": 1
+          }
+        ]
+      },
+      "status": "ok"
+    },
+    {
+      "kind": "answer",
+      "name": "组装回复",
+      "ms": 264,
+      "input": {
+        "source": "T14"
+      },
+      "output": {
+        "answer": "在活动开始前 48 小时以上取消，可全额退票。",
+        "citations": [
+          "T14"
+        ]
+      },
+      "status": "ok"
+    },
+    {
+      "kind": "check",
+      "name": "引用校验",
+      "ms": 46,
+      "input": {
+        "citations": [
+          "T14"
+        ],
+        "retrieved": [
+          "T14"
+        ]
+      },
+      "output": {
+        "missing": []
+      },
+      "status": "ok"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>TraceLens · Agent 调试台</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="icon" href="./mark.svg">
+</head>
+<body>
+<header><nav>
+  <h1><img width="34" height="34" src="./mark.svg" alt="">TraceLens</h1>
+  <span class="tagline">Agent 调试台</span>
+  <span class="spacer"></span>
+  <button id="upload">导入 JSON</button><input type="file" id="file" accept=".json,application/json" hidden>
+  <button id="download">导出 JSON</button>
+  <a class="source" href="https://github.com/jinxiu0705g/TraceLens" target="_blank" rel="noopener">GitHub ↗</a>
+</nav></header>
+<main>
+  <div class="heading">
+    <div><div class="eyebrow">TRACE EXPLORER</div><h2>票务助手调用回放</h2></div>
+    <p class="local">仅在本机运行</p>
+  </div>
+  <form id="control">
+    <label class="ask">模拟提问<input id="query" maxlength="160" required autocomplete="off" list="examples" value="开场前 3 天可以退票吗？"><datalist id="examples"></datalist></label>
+    <label>故障注入<select id="fault"></select></label>
+    <label>最多重试<select id="retries"><option value="0">0 次</option><option value="1" selected>1 次</option><option value="2">2 次</option></select></label>
+    <button class="primary" type="submit"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 2L14 8 4 14Z" fill="currentColor"/></svg>运行模拟</button>
+  </form>
+  <p id="notice" role="alert" hidden></p>
+  <section class="report" aria-live="polite">
+    <div class="summary">
+      <div class="status"><i id="signal"></i><div><small id="origin"></small><h3 id="state"></h3></div></div>
+      <div><small>总耗时</small><strong id="duration"></strong> ms</div>
+      <div><small>工具调用</small><strong id="calls"></strong> 次</div>
+      <div><small>异常步骤</small><strong id="errors"></strong> 步</div>
+    </div>
+    <div class="diagnostic" id="tip"></div>
+  </section>
+  <div class="workbench">
+    <section class="timeline">
+      <div class="head"><h3>执行时间线</h3><small id="steps"></small></div>
+      <div id="ticks" aria-hidden="true"></div>
+      <div id="rows"></div>
+      <div class="legend"><span>正常</span><span>降级</span><span>错误</span><button id="slow">定位最慢步骤 →</button></div>
+    </section>
+    <section class="inspector" aria-live="polite">
+      <div class="head"><h3 id="detail"></h3><span id="badge"></span></div>
+      <div class="payload"><small>输入 · INPUT</small><pre id="input"></pre><small>输出 · OUTPUT</small><pre id="output"></pre></div>
+    </section>
+  </div>
+  <section class="answer"><div class="eyebrow" id="answerTitle">最终回复</div><p id="reply"></p><div id="refs"></div></section>
+  <footer><span>示例使用虚构票务规则与模拟耗时。引用校验只检查 ID 是否存在。</span><a href="https://github.com/jinxiu0705g/TraceLens#trace-format">数据格式 ↗</a></footer>
+</main>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
