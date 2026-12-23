@@ -1,3 +1,4 @@
+import {parallelFixture} from './sample.js'
 import { prompts, faults, run, parseTrace, diagnose } from './engine.js'
 
 const el = id => document.getElementById(id)
@@ -10,7 +11,7 @@ const node = (name, text, cls) => {
 }
 for (const q of prompts) el('examples').append(new Option(q, q))
 for (const [key, val] of Object.entries(faults)) el('fault').add(new Option(val, key))
-const states = { ok: '正常', warn: '降级', error: '错误' }
+const states = { unset: '未设置', ok: '正常', warn: '降级', error: '错误' }
 let trace, report
 const indexLabel = i => String(i + 1).padStart(2, '0')
 
@@ -30,27 +31,28 @@ function render(t, imported = false) {
   el('notice').hidden = true
   const { state, ms, errors, calls, title, tip, reply, missing } = report
   el('signal').className = state
-  set('origin', imported ? '导入的轨迹' : '模拟运行 · ' + faults[t.fault])
+  set('origin', t.version === 'otlp' ? 'OpenTelemetry · 单条轨迹' : imported ? '导入的轨迹' : '模拟运行 · ' + faults[t.fault])
   set('state', title)
   set('duration', ms.toLocaleString('en-US'))
   set('calls', calls)
   set('errors', errors)
   set('tip', tip)
   set('steps', t.steps.length + ' 个步骤')
-  set('answerTitle', state === 'error' ? '待核查回复' : '最终回复')
+  set('answerTitle', t.version === 'otlp' ? '导入范围' : state === 'error' ? '待核查回复' : '最终回复')
   set('reply', reply?.answer ?? '尚无回复')
   el('refs').replaceChildren(...(reply?.citations ?? []).map(id =>
     node('span', id + (missing.includes(id) ? ' · 未找到' : ' · 已匹配'), missing.includes(id) ? 'error' : 'ok')))
   el('ticks').replaceChildren(...[0, 0.25, 0.5, 0.75, 1].map(x => node('span', Math.round(ms * x), 'tick')))
   let start = 0
   el('rows').replaceChildren(...trace.steps.map((s, i) => {
+    if (trace.version === 'otlp') start = s.start
     const row = node('button', '', 'step ' + s.status)
     const track = node('span', '', 'track')
     const bar = node('span', '', 'bar')
     bar.style.left = 100 * start / (ms || 1) + '%'
     bar.style.width = 100 * s.ms / (ms || 1) + '%'
     track.append(bar)
-    row.append(node('span', indexLabel(i), 'num'), node('span', s.name, 'name'), track, node('span', s.ms + ' ms', 'ms'))
+    row.append(node('span', indexLabel(i), 'num'), node('span', s.name, 'name'), track, node('span', Number(s.ms.toFixed(3)) + ' ms', 'ms'))
     row.setAttribute('aria-label', s.name + '，' + states[s.status] + '，' + s.ms + ' 毫秒')
     row.title = s.name + ' · ' + states[s.status] + ' · ' + start + '–' + (start + s.ms) + ' ms'
     row.onclick = () => select(i)
@@ -82,15 +84,18 @@ el('file').onchange = async event => {
     if (file.size > 200000) throw new Error('文件超过 200 KB。请导入更短的轨迹。')
     const t = parseTrace(await file.text())
     render(t, true)
-    el('query').value = t.query
+    if (t.version !== 'otlp') el('query').value = t.query
   } catch (e) { error(e.message) }
 }
 el('download').onclick = () => {
-  const blob = new Blob([JSON.stringify(trace, null, 2)], { type: 'application/json' })
+  const blob = new Blob([JSON.stringify(trace.sanitized ?? trace, null, 2)], { type: 'application/json' })
   const link = document.createElement('a')
   link.href = URL.createObjectURL(blob)
   link.download = 'tracelens.json'
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 2000)
 }
-simulate()
+function parallel() { render(parseTrace(JSON.stringify(parallelFixture)), true) }
+el('parallel').onclick = parallel
+if (location.hash === '#parallel') parallel()
+else simulate()

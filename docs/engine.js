@@ -1,3 +1,4 @@
+import {fromOTLP, timingReport} from './otel.js'
 // A deterministic RAG fixture. Times are simulated so that two runs can be compared.
 const docs = [
   { id: 'T14', keys: ['退票', '退款', '取消', '退订', 'refund'], text: '在活动开始前 48 小时以上取消，可全额退票。' },
@@ -64,6 +65,7 @@ export function parseTrace(text) {
   if (typeof text !== 'string' || text.length > 200000) invalid()
   let t
   try { t = JSON.parse(text) } catch { invalid() }
+  if (t?.resourceSpans !== undefined) return fromOTLP(t)
   if (t?.version !== 1 || !validText(t.query, 160) || !Array.isArray(t.steps)
     || t.steps.length < 1 || t.steps.length > 80) invalid()
   let depth = 0
@@ -87,6 +89,7 @@ export function parseTrace(text) {
 }
 
 export function diagnose(trace) {
+  if (trace.version === 'otlp') return timingReport(trace.steps)
   const a = trace.steps
   const tools = a.filter(s => s.kind === 'tool')
   const replyIndex = a.findLastIndex(s => ['answer', 'fallback'].includes(s.kind))

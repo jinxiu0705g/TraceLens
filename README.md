@@ -1,53 +1,41 @@
 # TraceLens
 
-**[打开在线调试台 ↗](https://jinxiu0705g.github.io/TraceLens/)** · [下载一条示例轨迹](examples/retry.json) · [核心逻辑](docs/engine.js) · [回归测试](test/engine.test.js)
+[![Tests](https://github.com/jinxiu0705g/TraceLens/actions/workflows/tests.yml/badge.svg)](https://github.com/jinxiu0705g/TraceLens/actions/workflows/tests.yml) · [简体中文](README.zh-CN.md) · [Try a parallel trace](https://jinxiu0705g.github.io/TraceLens/#parallel) · [Apache 2.0](LICENSE)
 
-一次检索超时之后，助手还能答对吗？TraceLens 在浏览器里回放串行 Agent 的工具调用，能看到每一步的输入、输出、耗时，以及答案引用的文档是否出现过。
+**Did a failed tool call actually break the task?** Replay an OpenTelemetry JSON trace locally, inspect overlapping spans, then compare error signals with outcomes on 200 published airline trials.
 
-默认演示使用虚构票务规则、关键词检索和确定性的回复模板。所有时间都是模拟值，无需模型、API Key 或后端。也可以导入自己的轨迹。页面在本机解析文件，不会把内容上传。
+[![Illustration of a 700 ms trace with two overlapping tools and a failed fare lookup](examples/walkthrough.gif)](https://jinxiu0705g.github.io/TraceLens/#parallel)
 
-[![默认提问的模拟耗时。首次检索成功用时 572 毫秒，重试后成功用时 1492 毫秒。](examples/latency.svg)](https://jinxiu0705g.github.io/TraceLens/)
+1. [Open the timeline](https://jinxiu0705g.github.io/TraceLens/#parallel) or import [parallel.json](examples/parallel.json).
+2. Select the red `lookup_fare` bar. Its 200 ms interval overlaps the seat check.
+3. Compare **700 ms** elapsed time with **1,500 ms** summed duration, including the parent.
 
-## 试三个故障
+## Error signals on real trajectories
 
-保留默认提问，最多重试设为 1 次。选择故障后点击 **运行模拟**，点时间线里的色条查看具体步骤。
+The [analysis](scripts/airline.js) reads a pinned [τ-bench GPT-4o history](https://github.com/sierra-research/tau-bench/blob/59a200c6d575d595120f1cb70fea53cef0632f6b/historical_trajectories/gpt-4o-airline.json). The 50 tasks have four trials each. These are archived outputs. No new inference is needed.
 
-| 场景 | 总耗时 | 可以验证什么 |
-| --- | ---: | --- |
-| 无故障 | 572 ms | 检索到 T14 后才生成引用 T14 的回复 |
-| 首次超时 | 1,492 ms | 第二次检索成功，多出的 920 ms 来自 800 ms 超时和 120 ms 退避 |
-| 引用错位 | 572 ms | 回复引用了不存在的 T99，即使工具调用成功也要标记 |
-| 检索离线 | 1,839 ms | 用完重试预算后停止作答，展示转人工提示 |
+| Tool message beginning with `Error:` | Passed | Failed | Trials |
+| --- | ---: | ---: | ---: |
+| At least one | 9 | 27 | 36 |
+| None | 75 | 89 | 164 |
+| Total | 84 | 116 | 200 |
 
-把问题换成「可以寄存行李吗？」并选择无故障。即使工具执行成功，空检索结果仍会触发降级。
+An alert based on this string alone would miss **89 of 116 failed trials** and flag **9 successful trials**. In the evaluator metadata, 101 failures have `r_actions=0`, 10 have `r_outputs=0` and five lack a classifiable result. The labels describe checks. They cannot establish why a task failed. Repeated trials share tasks.
+
+```bash
+curl -fL https://raw.githubusercontent.com/sierra-research/tau-bench/59a200c6d575d595120f1cb70fea53cef0632f6b/historical_trajectories/gpt-4o-airline.json -o airline.json
+node scripts/airline.js airline.json
+node --test
+```
+
+The script verifies the file digest and prints aggregate counts. The benchmark has no span timestamps. The browser example uses synthetic timings.
 
 ## Trace format
 
-导出 JSON 后可以重新导入。也可以把外部应用的串行调用映射到以下格式。导入只做回放和诊断，**运行模拟**始终执行内置票务示例。请先移除真实用户信息和密钥。
+- **OTLP/JSON** · One trace per file in `resourceSpans[].scopeSpans[].spans[]`. Use hex IDs, string nanosecond timestamps and numeric status codes per the [OTLP specification](https://opentelemetry.io/docs/specs/otlp/#json-protobuf-encoding). Tool count uses [gen_ai.operation.name](https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-spans/) equal to `execute_tool`. Unset status is distinct from success.
+- **TraceLens v1** · Import [retry.json](examples/retry.json) for serial retrieval and citation diagnostics. In the [simulator](https://jinxiu0705g.github.io/TraceLens/), choose 引用错位 to get a reply citing T99. The checker only accepts IDs returned by earlier successful retrievals. See the [field reference](README.zh-CN.md#票务轨迹格式).
+- **Local development** · Use Node 22 for tests. Serve `docs` with `python -m http.server 8000 --bind 127.0.0.1 --directory docs` and visit [localhost](http://127.0.0.1:8000/).
 
-```json
-{
-  "version": 1,
-  "query": "入场时间？",
-  "steps": [
-    {"kind":"tool","name":"search","ms":55,"status":"ok","input":{},"output":{"hits":[{"id":"T37"}]}},
-    {"kind":"answer","name":"respond","ms":87,"status":"ok","input":{},"output":{"answer":"提前 30 分钟。","citations":["T37"]}}
-  ]
-}
-```
+## Limitations
 
-- 每步都有 `kind`、`name`、非负整数 `ms`、`status`（`ok / warn / error`）和对象形式的 `input`、`output`。类型支持 `plan / tool / wait / answer / check / fallback`。
-- 成功的检索步骤需要 `hits` 数组，每条命中带字符串 `id`。回复或降级步骤需要 `answer` 字符串和 `citations` 字符串数组。上限为 200 KB 和 80 步。
-- 按最后一次回复诊断，证据只取该回复之前成功检索的 ID。能检出引用缺失，无法判断引用内容是否支持结论。时间轴按顺序累加，不处理并行 span。
-
-## Local development
-
-使用 Node.js 20+ 跑测试，使用任意静态服务器预览。没有第三方前端依赖。
-
-```bash
-node --test
-node scripts/timeline.js
-python -m http.server 8000 --bind 127.0.0.1 --directory docs
-```
-
-访问 [localhost:8000](http://127.0.0.1:8000/)。在 [engine.js](docs/engine.js) 中修改检索和故障策略，在 [app.js](docs/app.js) 中检查渲染与文件读写。
+The browser accepts up to 200 KB and 80 steps per file. OTLP traces must fit a 24-hour window. OTLP export retains names, IDs, timings, operation type and status, dropping message text and unrelated attributes. Check names and IDs before sharing. The v1 export retains its payloads. The app processes files locally. Citation checks establish ID presence only. The simulator uses fictional ticket rules.

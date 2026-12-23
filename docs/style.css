@@ -100,3 +100,8 @@ footer { padding:20px 0 36px; flex-wrap:wrap }
   .payload { display:block }
   .answer { display:grid; gap:8px; padding:16px }
 }
+#parallel { color:#125654; font-weight:600; font-size:14px }
+.name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.unset .bar {background:#80959a}
+#duration {overflow-wrap:anywhere}
+@media(max-width:630px){.heading{flex-wrap:wrap}#parallel{font-size:12px}.tagline{display:none} .summary strong { font-size:19px }}

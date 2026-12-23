@@ -13,14 +13,14 @@
   <h1><img width="34" height="34" src="./mark.svg" alt="">TraceLens</h1>
   <span class="tagline">Agent 调试台</span>
   <span class="spacer"></span>
-  <button id="upload">导入 JSON</button><input type="file" id="file" accept=".json,application/json" hidden>
+  <button id="upload">导入 JSON / OTLP</button><input type="file" id="file" accept=".json,application/json" hidden>
   <button id="download">导出 JSON</button>
   <a class="source" href="https://github.com/jinxiu0705g/TraceLens" target="_blank" rel="noopener">GitHub ↗</a>
 </nav></header>
 <main>
   <div class="heading">
-    <div><div class="eyebrow">TRACE EXPLORER</div><h2>票务助手调用回放</h2></div>
-    <p class="local">仅在本机运行</p>
+    <div><div class="eyebrow">TRACE EXPLORER</div><h2>Agent 调用回放</h2></div>
+    <button type="button" id="parallel">并行调用示例 · OTLP</button>
   </div>
   <form id="control">
     <label class="ask">模拟提问<input id="query" maxlength="160" required autocomplete="off" list="examples" value="开场前 3 天可以退票吗？"><datalist id="examples"></datalist></label>
@@ -51,7 +51,7 @@
     </section>
   </div>
   <section class="answer"><div class="eyebrow" id="answerTitle">最终回复</div><p id="reply"></p><div id="refs"></div></section>
-  <footer><span>示例使用虚构票务规则与模拟耗时。引用校验只检查 ID 是否存在。</span><a href="https://github.com/jinxiu0705g/TraceLens#trace-format">数据格式 ↗</a></footer>
+  <footer><span>仅在本机解析。示例耗时为模拟值。引用校验只检查 ID 是否存在。</span><a href="https://github.com/jinxiu0705g/TraceLens#trace-format">数据格式 ↗</a></footer>
 </main>
 <script type="module" src="./app.js"></script>
 </body>
